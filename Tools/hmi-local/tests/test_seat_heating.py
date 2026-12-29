@@ -32,7 +32,7 @@ public final class SeatHeatingProof {
             if (down) { out.append("refused"); return -1; }
             if (m.equals("POST")) {
                 posts.add(p.substring(p.lastIndexOf('/') + 1) + body);
-                if (postCode == 200 && !deaf) { int i = p.endsWith("0") ? 0 : 1; sp[i] = "on"; lv[i] = body.charAt(16) - '0'; }
+                if (postCode == 200 && !deaf) { int i = p.endsWith("0") ? 0 : 1; if (body.contains("off")) sp[i] = "off"; else { sp[i] = "on"; lv[i] = body.charAt(16) - '0'; } }
                 return postCode;
             }
             String d;
@@ -62,6 +62,50 @@ public final class SeatHeatingProof {
         void drive(boolean on) { key = on ? "[\"ignition\"]" : "[]"; }
     }
 
+    static class Wheel implements SeatHeatingAutomatic.Wheel {
+        int level, refuse; boolean missing, silent; List<Integer> sent = new ArrayList<>();
+        public SeatHeatingService.Seat read() {
+            if (missing || silent) return null;
+            SeatHeatingService.Seat s = new SeatHeatingService.Seat(); s.known = true; s.max = 3; s.level = level; s.on = level > 0; return s;
+        }
+        public boolean set(int l) { sent.add(l); if (refuse-- > 0) return false; level = l; return true; }
+        public boolean missing() { return missing; }
+    }
+    static Car car(Wheel w, SeatHeatingPreferences c) {
+        Car k = new Car(); k.e = new SeatHeatingAutomatic(new SeatHeatingService(k), k, w); k.c = c; return k;
+    }
+    static final String OFF = "lv0{\"specialState\":\"off\"}";
+    static final long MIN = 60000;
+
+    static void steeringAndTimer() {
+        SeatHeatingPreferences c = cfg(true, 5, 2, false).withSteering(true).withSteeringLevel(3).withSeatOff(20).withSteeringOff(15);
+        Wheel w = new Wheel(); Car k = car(w, cfg(true, 5, 2, false)); k.run(60 * MIN);
+        is("wheel and timer off by default", w.sent + "" + k.posts, "[]" + L2);
+        w = new Wheel(); k = car(w, c); k.run(MIN);
+        is("cold: seat and wheel", w.sent + "" + k.posts + k.e.result, "[3]" + L2 + "driver seat.result.on 2, wheel seat.result.on 3");
+        k.run(13 * MIN); is("14 min: both still on", w.sent + "" + k.posts.size(), "[3]1");
+        k.run(3 * MIN); is("17 min: wheel off, seat on", w.sent + "" + k.posts.size(), "[3, 0]1");
+        k.run(5 * MIN); is("22 min: seat off once", k.posts.size() + k.posts.get(1) + k.e.result, "2" + OFF + "driver seat.result.off 20, wheel seat.result.off 15");
+        k.run(60 * MIN); is("then nothing more", w.sent + "" + k.posts.size(), "[3, 0]2");
+        w = new Wheel(); k = car(w, c); k.temp = 9.0; k.run(60 * MIN); is("too warm: neither", w.sent + "" + k.posts, "[][]");
+        w = new Wheel(); w.level = 1; k = car(w, c); k.run(60 * MIN); is("wheel already on: untouched", w.sent, "[]");
+        w = new Wheel(); k = car(w, c); k.run(5 * MIN); w.level = 1; k.lv[0] = 3; k.run(60 * MIN); is("levels changed by hand: stay on", w.sent + "" + k.posts.size(), "[3]1");
+        w = new Wheel(); k = car(w, c); k.run(5 * MIN); w.level = 0; k.sp[0] = "off"; k.run(MIN); w.level = 3; k.sp[0] = "on"; k.run(60 * MIN); is("off and on again by hand: stay on", w.sent + "" + k.posts.size(), "[3]1");
+        w = new Wheel(); w.missing = true; k = car(w, c); k.run(MIN); is("no heated wheel: seat only", k.posts + "" + k.e.result, L2 + "driver seat.result.on 2, wheel seat.result.locked");
+        w = new Wheel(); w.silent = true; k = car(w, c); k.run(10 * MIN); is("wheel not readable: nothing sent", w.sent + "" + k.e.result, "[]driver seat.result.on 2, wheel seat.unknown");
+        w = new Wheel(); w.refuse = 2; k = car(w, c); k.run(MIN); is("wheel taken at the third attempt", w.sent + "" + w.level, "[3, 3, 3]3");
+        w = new Wheel(); w.refuse = 99; k = car(w, c); k.run(10 * MIN); is("wheel refused: three attempts", w.sent + "" + k.e.result, "[3, 3, 3]driver seat.result.on 2, wheel vehicle.status.rejected");
+        k = car(null, cfg(true, 5, 2, false).withSeatOff(5)); k.run(MIN); k.deaf = true; k.run(60 * MIN); is("seat does not switch off: three attempts", k.posts.size(), 4);
+        k = car(null, cfg(true, 5, 2, true).withSeatOff(5)); k.run(10 * MIN); is("passenger seat off as well", k.posts.size() + k.sp[0] + k.sp[1], "4offoff");
+        // Short stop, the car restores both levels by itself: 10 of 20 and 15 minutes are left over for the new part.
+        w = new Wheel(); k = car(w, c); k.run(10 * MIN); k.drive(false); k.run(10 * MIN); k.drive(true); k.run(3 * MIN);
+        is("short stop: still on, not switched on again", w.sent + "" + k.posts.size(), "[3]1");
+        k.run(4 * MIN); is("short stop: wheel off after the rest", w.sent, "[3, 0]"); k.run(6 * MIN); is("short stop: seat off after the rest", k.posts.size(), 2);
+        w = new Wheel(); k = car(w, c); k.run(10 * MIN); k.drive(false); k.run(45 * MIN); k.drive(true); k.run(60 * MIN);
+        is("long stop, on again by the car: untouched", w.sent + "" + k.posts.size(), "[3]1");
+        w = new Wheel(); k = car(w, c); k.run(5 * MIN); k.c = cfg(false, 5, 2, false); k.run(MIN); k.c = c; k.run(60 * MIN); is("automatic switched off in the menu: stays on", w.sent + "" + k.posts.size(), "[3]1");
+    }
+
     static void is(String what, Object got, Object want) {
         if (String.valueOf(got).equals(String.valueOf(want))) oks++;
         else { fails++; System.out.println("FAIL " + what + ": got " + got + " want " + want); }
@@ -76,8 +120,8 @@ public final class SeatHeatingProof {
         Path file = dir.resolve("seat-heating.properties");
         SeatHeatingPreferences d = SeatHeatingPreferences.load(file);
         is("factory behaviour without a file", d, SeatHeatingPreferences.DEFAULT);
-        is("everything off by default", d.tap || d.hold || d.automatic || d.passenger, false);
-        SeatHeatingPreferences all = new SeatHeatingPreferences(true, true, 800, true, -5, 3, true);
+        is("everything off by default", d.tap || d.hold || d.automatic || d.passenger || d.steering || d.seatOff + d.steeringOff > 0, false);
+        SeatHeatingPreferences all = new SeatHeatingPreferences(true, true, 800, true, -5, 3, true, true, 1, 20, 15);
         all.save(file);
         is("saved and loaded", SeatHeatingPreferences.load(file), all);
         Files.write(file, "tap=true\nlimit=7\nlevel=9\nholdMillis=1\n".getBytes("US-ASCII"));
@@ -101,6 +145,7 @@ public final class SeatHeatingProof {
     public static void main(String[] a) throws Exception {
         preferences(Paths.get(a[0]));
         support();
+        steeringAndTimer();
         Car k = new Car(); k.run(20000);
         is("cold: driver level 2, factory request", k.posts, L2); is("result text", k.e.result, "driver seat.result.on 2");
         k.sp[0] = "off"; k.run(3600000); is("driver switches off: stays off", k.posts.size(), 1);

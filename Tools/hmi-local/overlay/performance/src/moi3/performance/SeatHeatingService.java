@@ -170,8 +170,17 @@ final class SeatHeatingService {
 
     /** Switch on exactly like the factory button: level and specialState "on" in one request. */
     int heat(String id, int level) {
+        return post(id, "{\"currentValue\":" + level + ",\"specialState\":\"on\"}");
+    }
+
+    /** Switch off like the factory button: only specialState, the level is kept. */
+    int off(String id) {
+        return post(id, "{\"specialState\":\"off\"}");
+    }
+
+    private int post(String id, String body) {
         StringBuilder out = new StringBuilder();
-        int code = http.call("POST", "/hvac/valueControls/" + id, "{\"currentValue\":" + level + ",\"specialState\":\"on\"}", out);
+        int code = http.call("POST", "/hvac/valueControls/" + id, body, out);
         if (code < 200 || code >= 300) {
             problem = "POST http " + code + " " + cut(out.toString(), 160);
         }
