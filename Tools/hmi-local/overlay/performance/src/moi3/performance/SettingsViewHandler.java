@@ -37,6 +37,7 @@ final class SettingsViewHandler implements ViewHandler {
                 System.err.println("[TILE THEME] Wrapping Screen settings view handler " + viewPackage + "." + viewName);
                 return new SettingsViewHandler(handler, viewName);
             }
+            return SeatHeatingButtons.wrap(handler,viewPackage,viewName);
         } catch (Throwable failure) {
             System.err.println("[TILE THEME] Screen settings wrapper unavailable, factory handler kept: " + failure);
         }

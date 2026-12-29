@@ -43,7 +43,7 @@ final class TileSettingsPanel {
         rows[pages.length]=RESET_TILES;
         return rows;
     }
-    private static boolean toggle(int kind){return kind==VALUES||kind==MINMAX||kind==HIDE_TITLES||ClusterMapSettings.isBoolean(kind)||CarplaySettings.isBoolean(kind)||TilePageVisibility.owns(kind)||VehicleSettings.owns(kind)&&!VehicleSettings.information(kind)&&!LifecycleSoundSettings.owns(kind);}
+    private static boolean toggle(int kind){return kind==VALUES||kind==MINMAX||kind==HIDE_TITLES||ClusterMapSettings.isBoolean(kind)||CarplaySettings.isBoolean(kind)||SeatHeatingSettings.isBoolean(kind)||TilePageVisibility.owns(kind)||VehicleSettings.owns(kind)&&!VehicleSettings.information(kind)&&!LifecycleSoundSettings.owns(kind);}
     private static boolean navigationPage(int kind){return kind==ClusterMapSettings.AA_SETTINGS||kind==CarplaySettings.PAGE||kind==CarplaySettings.SAFE_AREA;}
     private static boolean settingsEnabled(int kind){
         if(ToolboxSettings.owns(kind))return ToolboxSettings.enabled(kind);
@@ -61,11 +61,12 @@ final class TileSettingsPanel {
         if(page==ClusterSettingsNavigation.CARPLAY_SAFE_AREA_PAGE)return label(CarplaySettings.SAFE_AREA);
         return tileSubpage(page)?label(TILE_SUBJECTS[page-FIRST_TILE_SUBPAGE]):HmiPlusSettings.title(page);
     }
-    private static boolean readOnly(int kind){return VehicleSettings.information(kind)||HmiPlusSettings.creditInformation(kind)||ToolboxSettings.information(kind);}
+    private static boolean readOnly(int kind){return VehicleSettings.information(kind)||HmiPlusSettings.creditInformation(kind)||ToolboxSettings.information(kind)||SeatHeatingSettings.information(kind);}
     private static int choiceCount(int kind){
         if(AssetTransferSettings.isSelector(kind))return AssetTransferSettings.skinCount();
         if(AssetTransferSettings.owns(kind))return 1;
         if(LifecycleSoundSettings.owns(kind))return 4;
+        if(SeatHeatingSettings.owns(kind))return SeatHeatingSettings.count(kind);
         if(CarplaySettings.owns(kind))return CarplaySettings.count(kind);
         if(kind==SCOPE_FIRST||kind==SCOPE_SECOND)return SignalScopePage.signalCount();
         if(kind==SCOPE_WINDOW)return TileThemeSettings.SCOPE_WINDOWS.length;
@@ -78,6 +79,7 @@ final class TileSettingsPanel {
         if(AssetTransferSettings.isSelector(kind))return AssetTransferSettings.skinLabel(index);
         if(AssetTransferSettings.owns(kind))return AssetTransferSettings.value(kind);
         if(LifecycleSoundSettings.owns(kind))return LifecycleSoundSettings.option(index);
+        if(SeatHeatingSettings.owns(kind))return SeatHeatingSettings.option(kind,index);
         if(ToolboxSettings.owns(kind))return ToolboxSettings.value(kind);
         if(CarplaySettings.owns(kind))return CarplaySettings.option(kind,index);
         if(ClusterMapSettings.owns(kind))return ClusterMapSettings.option(kind,index);
@@ -151,6 +153,7 @@ final class TileSettingsPanel {
         for(int kind:ToolboxSettings.kinds()){Row row=state.make(kind,false);row.set_availableInVariant(false);state.masters.add(row);}
         for(int kind:HmiPlusSettings.kinds()){Row row=state.make(kind,false);row.set_availableInVariant(false);state.masters.add(row);}
         for(int kind:AssetTransferSettings.kinds()){Row row=state.make(kind,false);row.set_availableInVariant(false);state.masters.add(row);}
+        for(int kind:SeatHeatingSettings.kinds()){Row row=state.make(kind,false);row.set_availableInVariant(false);state.masters.add(row);}
         for(int kind:HmiPlusSettings.creditRows()){Row row=state.make(kind,false);row.set_availableInVariant(false);state.masters.add(row);}
         for(int kind:VehicleSettings.kinds()){Row row=state.make(kind,false);row.set_availableInVariant(false);state.masters.add(row);}
         state.original=list.getChildren();
@@ -211,7 +214,8 @@ final class TileSettingsPanel {
     static void tick(){NavTileMapBinding.tick();for(State state:new ArrayList<State>(STATES.values()))if(state.live){
         if(state.active&&state.page==ClusterSettingsNavigation.EXPERT)state.syncExpert();
         // Keep the native list in place while polling values. Its row-height notifications handle reflow.
-        if(state.page==ClusterSettingsNavigation.TOOLBOX||state.page==ClusterSettingsNavigation.VEHICLE||state.page==ClusterSettingsNavigation.SOUNDS||AssetTransferSettings.ownsPage(state.page))state.syncValues();
+        if(state.page==ClusterSettingsNavigation.TOOLBOX||state.page==ClusterSettingsNavigation.VEHICLE||state.page==ClusterSettingsNavigation.SOUNDS||state.page==ClusterSettingsNavigation.SEAT_HEATING||AssetTransferSettings.ownsPage(state.page))state.syncValues();
+        if(state.active&&state.page==ClusterSettingsNavigation.SEAT_HEATING)SeatHeating.look();
         state.syncUpdateOverlay();
         if(state.revision!=TileThemeSettings.revision()||state.clusterRevision!=ClusterMapSettings.revision()+CarplaySettings.revision()||state.languageRevision!=HmiLanguage.revision()
             ||!state.resetStatus.equals(NativeTileMigration.resetStatus()))state.refresh();
@@ -255,6 +259,7 @@ final class TileSettingsPanel {
     static int selected(int kind){
         if(AssetTransferSettings.isSelector(kind))return AssetTransferSettings.skinIndex();
         if(AssetTransferSettings.owns(kind)||LifecycleSoundSettings.owns(kind))return 0;
+        if(SeatHeatingSettings.owns(kind))return SeatHeatingSettings.selected(kind);
         if(ToolboxSettings.owns(kind))return 0;
         if(CarplaySettings.owns(kind))return CarplaySettings.selected(kind);
         if(ClusterMapSettings.owns(kind))return ClusterMapSettings.selected(kind);
@@ -272,6 +277,7 @@ final class TileSettingsPanel {
     static void select(int kind,int index) {
         if(AssetTransferSettings.isSelector(kind)){AssetTransferSettings.selectSkin(index);return;}
         if(LifecycleSoundSettings.owns(kind)){LifecycleSoundSettings.select(kind,index);return;}
+        if(SeatHeatingSettings.owns(kind)){SeatHeatingSettings.select(kind,index);return;}
         if(CarplaySettings.owns(kind)){CarplaySettings.select(kind,index);return;}
         if(ClusterMapSettings.owns(kind)){ClusterMapSettings.select(kind,index);return;}
         if(kind==SCOPE_FIRST||kind==SCOPE_SECOND){
@@ -290,6 +296,7 @@ final class TileSettingsPanel {
     private static String label(int kind){
         if(HmiPlusSettings.owns(kind)||HmiPlusSettings.creditInformation(kind))return HmiPlusSettings.label(kind);
         if(VehicleSettings.owns(kind))return VehicleSettings.label(kind);
+        if(SeatHeatingSettings.owns(kind))return SeatHeatingSettings.label(kind);
         if(AssetTransferSettings.owns(kind))return AssetTransferSettings.label(kind);
         if(ToolboxSettings.owns(kind))return ToolboxSettings.label(kind);
         if(kind==ShiftRpmSettings.HEADING||ShiftRpmSettings.owns(kind))return ShiftRpmSettings.label(kind);
@@ -463,10 +470,11 @@ final class TileSettingsPanel {
             if(kind==LAUNCH_SPEED)return page==subjectPage(LAUNCH);
             if(TilePageVisibility.owns(kind))return page==subjectPage(TilePageVisibility.HEADING);
             if(HmiPlusSettings.owns(kind)){
-                return page==HmiPlusSettings.parent(kind);
+                return page==HmiPlusSettings.parent(kind)&&(kind!=HmiPlusSettings.SEAT_HEATING||SeatHeatingSettings.available());
             }
             if(HmiPlusSettings.creditInformation(kind))return page==ClusterSettingsNavigation.CREDITS;
             if(VehicleSettings.owns(kind))return page==(VehicleSettings.sound(kind)?ClusterSettingsNavigation.SOUNDS:ClusterSettingsNavigation.VEHICLE)&&(!VehicleSettings.information(kind)||VehicleSettings.showInformation(kind));
+            if(SeatHeatingSettings.owns(kind))return page==ClusterSettingsNavigation.SEAT_HEATING;
             if(AssetTransferSettings.owns(kind))return page==AssetTransferSettings.page(kind);
             if(ToolboxSettings.owns(kind))return page==ClusterSettingsNavigation.TOOLBOX;
             if(ClusterMapSettings.owns(kind))return page==ClusterSettingsNavigation.AA_PAGE;
@@ -477,6 +485,7 @@ final class TileSettingsPanel {
         void showPage(int next){
             if(next!=ClusterSettingsNavigation.EXPERT)closeSignalTest();
             if(next==ClusterSettingsNavigation.CLUSTER)MapSourceSettings.reload();
+            if(next==ClusterSettingsNavigation.HOME||next==ClusterSettingsNavigation.SEAT_HEATING)SeatHeating.look();
             ToolboxSettings.cancelConfirmationWhenLeaving(next);
             if(page==ClusterSettingsNavigation.EXPERT&&next!=page)expertMenu.close();
             boolean custom=next!=ClusterSettingsNavigation.SCREEN;
@@ -596,9 +605,9 @@ final class TileSettingsPanel {
                 row.value.set_lineBreakMode(TextAreaModel.LINEBREAKMODE_CHARACTER_ON_TRUNCATION);
                 row.value.set_shorten(false);
             }
-            if(option&&kind==NEEDLE){
-                // Fit seven colour choices in the native 495 px dropdown, including the gaps.
-                int originalHeight=row.get_height(),height=68;
+            if(option&&(kind==NEEDLE||kind==SeatHeatingSettings.LIMIT)){
+                // Fit seven colour or eight temperature choices in the native 495 px dropdown, including the gaps.
+                int originalHeight=row.get_height(),height=kind==NEEDLE?68:59;
                 row.set_height(height);
                 row.button.set_height(height);
                 for(WidgetModel child:((ContainerModel)row.button).getChildren())
@@ -726,6 +735,13 @@ final class TileSettingsPanel {
                 }
                 return;
             }
+            if(SeatHeatingSettings.owns(kind)){
+                boolean enabled=SeatHeatingSettings.enabled(kind);button.set_interactive(enabled);
+                if(option){text.set_text(choiceLabel(kind,index));button.set_activated(selected(kind)==index);return;}
+                text.set_text(label(kind));set_alpha(enabled?255:110);
+                if(toggle(kind))button.set_activated(SeatHeatingSettings.checked(kind));else value.set_text(choiceLabel(kind,selected(kind)));
+                return;
+            }
             if(VehicleSettings.owns(kind)){
                 if(LifecycleSoundSettings.owns(kind)){
                     boolean available=LifecycleSoundSettings.enabled(kind);button.set_interactive(available);
@@ -809,6 +825,13 @@ final class TileSettingsPanel {
                 if(!state.live||!state.visibleOnPage(kind))return;
                 if(kind==HmiPlusSettings.NATIVE_NAVIGATION)HmiPlusSettings.nativeNavigation();
                 else state.showPage(HmiPlusSettings.destination(kind));
+                return;
+            }
+            if(SeatHeatingSettings.owns(kind)){
+                if(state.live&&state.active&&state.visibleOnPage(kind)){
+                    if(option)select(kind,index);else if(toggle(kind))SeatHeatingSettings.toggle(kind);
+                    state.syncValues();
+                }
                 return;
             }
             if(VehicleSettings.owns(kind)){if(state.live&&state.active&&state.visibleOnPage(kind)){

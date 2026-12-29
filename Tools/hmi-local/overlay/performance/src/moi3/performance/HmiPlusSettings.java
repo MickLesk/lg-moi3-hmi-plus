@@ -5,20 +5,20 @@ import java.util.Arrays;
 
 /** The single HMI+ home and its native category rows. */
 public final class HmiPlusSettings {
-    static final int DISPLAY=500,MAPS=501,VEHICLE=502,UPDATES=503,NATIVE_NAVIGATION=504,CREDITS=506,STARTSCREEN=507,RESOURCES=508,CUSTOMIZATION=509,SOUNDS=510;
+    static final int DISPLAY=500,MAPS=501,VEHICLE=502,UPDATES=503,NATIVE_NAVIGATION=504,CREDITS=506,STARTSCREEN=507,RESOURCES=508,CUSTOMIZATION=509,SOUNDS=510,SEAT_HEATING=511;
     static final int CREDIT_DEVELOPER=520,CREDIT_CO_DEVELOPER=521,CREDIT_THANKS=522,CREDIT_DISTRIBUTION=523,CREDIT_COPYRIGHT=524,CREDIT_NO_THANKS=525;
     static final int CREDIT_POLISH=526,CREDIT_PORTUGUESE=527,CREDIT_DFERRANDIZMONT=528,CREDIT_FRENCH=529;
     static final int CREDIT_PURCHASE_WARNING=530,CREDIT_CARPLAY=531,CREDIT_RUSSIAN=532,CREDIT_DANISH=533,CREDIT_BULGARIAN=534,CREDIT_LONSDALEITE=535;
     private HmiPlusSettings(){}
     // Optional modules use this marker to keep their authored preferences in the hub.
     public static boolean consolidated(){return true;}
-    static boolean owns(int kind){return kind>=DISPLAY&&kind<=NATIVE_NAVIGATION||kind>=CREDITS&&kind<=SOUNDS;}
+    static boolean owns(int kind){return kind>=DISPLAY&&kind<=NATIVE_NAVIGATION||kind>=CREDITS&&kind<=SEAT_HEATING;}
     static boolean creditInformation(int kind){return kind>=CREDIT_DEVELOPER&&kind<=CREDIT_LONSDALEITE;}
     static boolean creditNote(int kind){return kind>=CREDIT_DISTRIBUTION&&kind<=CREDIT_COPYRIGHT||kind==CREDIT_PURCHASE_WARNING;}
     static int[] creditRows(){return new int[]{CREDIT_DEVELOPER,CREDIT_CO_DEVELOPER,CREDIT_CARPLAY,CREDIT_LONSDALEITE,CREDIT_DFERRANDIZMONT,CREDIT_FRENCH,CREDIT_POLISH,CREDIT_PORTUGUESE,CREDIT_RUSSIAN,CREDIT_DANISH,CREDIT_BULGARIAN,
         CREDIT_THANKS,CREDIT_NO_THANKS,CREDIT_DISTRIBUTION,CREDIT_PURCHASE_WARNING,CREDIT_COPYRIGHT};}
     static int[] kinds(){
-        int[] rows={DISPLAY,MAPS,VEHICLE,CUSTOMIZATION,UPDATES,STARTSCREEN,RESOURCES,CREDITS};
+        int[] rows={DISPLAY,MAPS,VEHICLE,CUSTOMIZATION,SEAT_HEATING,UPDATES,STARTSCREEN,RESOURCES,CREDITS};
         if(VehicleSettings.soundsAvailable()){rows=Arrays.copyOf(rows,rows.length+1);rows[rows.length-1]=SOUNDS;}
         try{Class.forName("LocalScreens").getMethod("requestNavCustomization");rows=Arrays.copyOf(rows,rows.length+1);rows[rows.length-1]=NATIVE_NAVIGATION;}
         catch(ReflectiveOperationException absent){}
@@ -37,6 +37,7 @@ public final class HmiPlusSettings {
             case UPDATES:return text("settings.updates");
             case CUSTOMIZATION:return text("settings.customization");
             case SOUNDS:return text("settings.lifecycleSounds");
+            case SEAT_HEATING:return text("settings.seatHeating");
             case STARTSCREEN:return text("startscreen.title");
             case RESOURCES:return text("resources.title");
             case CREDITS:return text("settings.credits");
@@ -69,6 +70,7 @@ public final class HmiPlusSettings {
             case RESOURCES:return ClusterSettingsNavigation.RESOURCES;
             case STARTSCREEN:return ClusterSettingsNavigation.STARTSCREEN;
             case SOUNDS:return ClusterSettingsNavigation.SOUNDS;
+            case SEAT_HEATING:return ClusterSettingsNavigation.SEAT_HEATING;
             case CUSTOMIZATION:return ClusterSettingsNavigation.CUSTOMIZATION;
             case CREDITS:return ClusterSettingsNavigation.CREDITS;
             case DISPLAY:return ClusterSettingsNavigation.TILES;
@@ -83,6 +85,7 @@ public final class HmiPlusSettings {
             case ClusterSettingsNavigation.RESOURCES:return label(RESOURCES);
             case ClusterSettingsNavigation.STARTSCREEN:return label(STARTSCREEN);
             case ClusterSettingsNavigation.SOUNDS:return label(SOUNDS);
+            case ClusterSettingsNavigation.SEAT_HEATING:return label(SEAT_HEATING);
             case ClusterSettingsNavigation.CUSTOMIZATION:return label(CUSTOMIZATION);
             case ClusterSettingsNavigation.CREDITS:return label(CREDITS);
             case ClusterSettingsNavigation.TILES:return label(DISPLAY);

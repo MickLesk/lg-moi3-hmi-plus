@@ -13,6 +13,7 @@ HMI+ adds custom Home tiles, navigation options and vehicle preferences to **LG 
 - [Disable start-stop](#disable-start-stop)
 - [Remember driving profile](#remember-driving-profile)
 - [Remember Lane Assist](#remember-lane-assist)
+- [Seat heating](#seat-heating)
 - [Welcome and goodbye sounds](#welcome-and-goodbye-sounds)
 - [Start screen](#start-screen)
 - [Skin resources](#skin-resources)
@@ -37,6 +38,7 @@ Choose **Customization** for **Start screen**, **Skin resources** and, when inst
 | Navigation & maps | Cluster map source and Navigation tile source together at the top, followed by cluster-map controls. |
 | Vehicle preferences | Disable start-stop, Remember driving profile, Remember lane assist, Show all driving profiles (display only). |
 | Customization | Start screen, Skin resources and Welcome and goodbye sounds. |
+| Seat heating | Tap and hold on the climate bar button, automatic seat heating in cold weather. |
 | Updates & information | Installation status, USB updates, diagnostics, rollback, uninstall and restart. |
 
 ### Updates and recovery
@@ -461,6 +463,24 @@ This remembers the **main profile**, not the individual component settings or El
 **System settings → HMI+ → Vehicle preferences → Show all driving profiles (display only)** exposes additional profile choices in the HMI. It does not enable new drivetrain or chassis capabilities. Vehicle support determines whether a selected profile can be applied. This setting is saved separately from Remember driving profile.
 
 ![Vehicle preferences with the display-only driving-profile setting](images/vehicle-preferences.png)
+
+## Seat heating
+
+Open **System settings → HMI+ → Seat heating**. Every option is off by default, which keeps the factory behaviour.
+
+| Setting | Effect |
+| --- | --- |
+| Tap switches seat heating directly | A tap on the left or right half of the seat heating button in the climate bar changes the driver or passenger seat: off, 3, 2, 1, off. |
+| Hold opens the seat window | Holding the button opens the factory seat window. **Hold time** selects 0.4, 0.6, 0.8 or 1 second. |
+| Automatic seat heating after starting | Switches the seat heating on once after the ignition is switched on, when the outside temperature is at or below **Switch on at or below**. |
+| Automatic level | Level 1, 2 or 3 for the automatic function. |
+| Include passenger seat | Also heats the front passenger seat. The driver seat is always included. |
+
+With only **Hold** enabled, a tap still opens the seat window as before. With only **Tap** enabled, use the climate menu to open the seat window.
+
+The automatic function changes a seat only when its heating is off. It acts at most once per drive, so a seat you switch off stays off. When the vehicle does not report a valid outside temperature or seat state, nothing is switched. The page shows the outside temperature, both front seats and the result of the last start.
+
+The menu is hidden when the vehicle reports front seats without seat heating.
 
 ## Welcome and goodbye sounds
 

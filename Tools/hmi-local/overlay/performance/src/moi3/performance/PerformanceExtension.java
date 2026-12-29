@@ -58,6 +58,7 @@ public final class PerformanceExtension {
     public static void tickModules()throws Exception{
         // Vehicle preferences follow backend readiness, independently of desktop initialization.
         StartStopSettings.tick();
+        SeatHeating.tick();
         HmiLanguage.tick();
         CioDictionary dictionary=(CioDictionary)service(CioDictionary.class.getName());
         if(dictionary==null)return;CioIntent[] intents=dictionary.getCioIntents("CreateHostedApp","SEATTile");if(intents==null)return;
