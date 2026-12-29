@@ -398,16 +398,13 @@ final class SeatHeatingAutomatic {
                 }
             } else if (base[i] == null) {
                 base[i] = s[i];
-                timed[i] = null;
             }
         }
         SeatHeatingService.Seat w = settled[WHEEL] ? null : wheel.read();
         if (w != null && w.known) {
-            if (!w.on) {
-                timed[WHEEL] = null;
-            } else if (wheelTries > 0 && w.level == c.steeringLevel) {
+            if (w.on && wheelTries > 0 && w.level == c.steeringLevel) {
                 switchedOn(WHEEL, null, w.level); // our command, taken late
-            } else if (!resumed(WHEEL, w, mono)) {
+            } else if (w.on && !resumed(WHEEL, w, mono)) {
                 settle(WHEEL, new Outcome("seat.result.kept", w.level));
             }
         }
@@ -506,6 +503,11 @@ final class SeatHeatingAutomatic {
     private void finish(Outcome text, long wall, long mono) {
         phase = DONE;
         offSeen = 0;
+        for (int i = 0; i < timed.length; i++) {
+            if (timed[i] != null && timed[i].from < 0) {
+                timed[i] = null; // not switched on again after the stop
+            }
+        }
         markedAt = mono;
         host.mark(wall);
         result = text;

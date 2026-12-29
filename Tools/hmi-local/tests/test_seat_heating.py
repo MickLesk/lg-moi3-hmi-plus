@@ -101,6 +101,8 @@ public final class SeatHeatingProof {
         w = new Wheel(); k = car(w, c); k.run(10 * MIN); k.drive(false); k.run(10 * MIN); k.drive(true); k.run(3 * MIN);
         is("short stop: still on, not switched on again", w.sent + "" + k.posts.size(), "[3]1");
         k.run(4 * MIN); is("short stop: wheel off after the rest", w.sent, "[3, 0]"); k.run(6 * MIN); is("short stop: seat off after the rest", k.posts.size(), 2);
+        k = car(null, cfg(true, 5, 2, false).withSeatOff(20)); k.run(10 * MIN); k.drive(false); k.sp[0] = "off"; k.run(10 * MIN); k.drive(true); k.run(10000 - 6000); k.sp[0] = "on"; k.run(9 * MIN);
+        is("restored a few seconds late: one start, still on", k.posts.size(), 1); k.run(3 * MIN); is("restored late: off after the rest", k.posts.size() + k.posts.get(1), "2" + OFF);
         w = new Wheel(); k = car(w, c); k.run(10 * MIN); k.drive(false); k.run(45 * MIN); k.drive(true); k.run(60 * MIN);
         is("long stop, on again by the car: untouched", w.sent + "" + k.posts.size(), "[3]1");
         w = new Wheel(); k = car(w, c); k.run(5 * MIN); k.c = cfg(false, 5, 2, false); k.run(MIN); k.c = c; k.run(60 * MIN); is("automatic switched off in the menu: stays on", w.sent + "" + k.posts.size(), "[3]1");
