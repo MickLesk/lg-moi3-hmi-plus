@@ -211,7 +211,7 @@ final class TileSettingsPanel {
     static void tick(){NavTileMapBinding.tick();for(State state:new ArrayList<State>(STATES.values()))if(state.live){
         if(state.active&&state.page==ClusterSettingsNavigation.EXPERT)state.syncExpert();
         // Keep the native list in place while polling values. Its row-height notifications handle reflow.
-        if(state.page==ClusterSettingsNavigation.TOOLBOX||state.page==ClusterSettingsNavigation.VEHICLE||state.page==ClusterSettingsNavigation.SOUNDS||AssetTransferSettings.ownsPage(state.page))state.syncValues();
+        if(state.page==ClusterSettingsNavigation.TOOLBOX||state.page==ClusterSettingsNavigation.VEHICLE||state.page==ClusterSettingsNavigation.CUSTOMIZATION||state.page==ClusterSettingsNavigation.SOUNDS||AssetTransferSettings.ownsPage(state.page))state.syncValues();
         state.syncUpdateOverlay();
         if(state.revision!=TileThemeSettings.revision()||state.clusterRevision!=ClusterMapSettings.revision()+CarplaySettings.revision()||state.languageRevision!=HmiLanguage.revision()
             ||!state.resetStatus.equals(NativeTileMigration.resetStatus()))state.refresh();
@@ -466,7 +466,7 @@ final class TileSettingsPanel {
                 return page==HmiPlusSettings.parent(kind);
             }
             if(HmiPlusSettings.creditInformation(kind))return page==ClusterSettingsNavigation.CREDITS;
-            if(VehicleSettings.owns(kind))return page==(VehicleSettings.sound(kind)?ClusterSettingsNavigation.SOUNDS:ClusterSettingsNavigation.VEHICLE)&&(!VehicleSettings.information(kind)||VehicleSettings.showInformation(kind));
+            if(VehicleSettings.owns(kind))return page==VehicleSettings.page(kind)&&(!VehicleSettings.information(kind)||VehicleSettings.showInformation(kind));
             if(AssetTransferSettings.owns(kind))return page==AssetTransferSettings.page(kind);
             if(ToolboxSettings.owns(kind))return page==ClusterSettingsNavigation.TOOLBOX;
             if(ClusterMapSettings.owns(kind))return page==ClusterSettingsNavigation.AA_PAGE;

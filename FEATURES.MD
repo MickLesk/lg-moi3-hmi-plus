@@ -14,6 +14,7 @@ HMI+ adds custom Home tiles, navigation options and vehicle preferences to **LG 
 - [Remember driving profile](#remember-driving-profile)
 - [Remember Lane Assist](#remember-lane-assist)
 - [Welcome and goodbye sounds](#welcome-and-goodbye-sounds)
+- [Screen-off button](#screen-off-button)
 - [Start screen](#start-screen)
 - [Skin resources](#skin-resources)
 - [Supported languages](#supported-languages)
@@ -36,7 +37,7 @@ Choose **Customization** for **Start screen**, **Skin resources** and, when inst
 | Display & tiles | Themes, dial styling, power units, page visibility, Shift light, Launch timer, Signal Scope, Picture Frame and tile reset. |
 | Navigation & maps | Cluster map source and Navigation tile source together at the top, followed by cluster-map controls. |
 | Vehicle preferences | Disable start-stop, Remember driving profile, Remember lane assist, Show all driving profiles (display only). |
-| Customization | Start screen, Skin resources and Welcome and goodbye sounds. |
+| Customization | Start screen, Skin resources, Welcome and goodbye sounds and the screen-off button in the notification center. |
 | Updates & information | Installation status, USB updates, diagnostics, rollback, uninstall and restart. |
 
 ### Updates and recovery
@@ -477,6 +478,22 @@ To back up a sound, insert one writable USB stick containing an `HMI+` folder. C
 ![Welcome sound file menu with import, export and factory restore](images/sound-options.png)
 
 To undo one change, choose **Restore factory sound** in that file’s menu and wait for **Factory**. Custom sounds persist across restarts. Restoring stock startup or uninstalling HMI+ restores both originals.
+
+## Screen-off button
+
+**System settings → HMI+ → Customization → Screen-off button in the notification center** adds a round button to the right of the brightness slider. It defaults to **Off** and works without a restart.
+
+Pull down the notification center and tap the button. The display goes dark as soon as your finger has left the glass. Music, navigation announcements and phone calls go on.
+
+| What happens while the display is dark | Display |
+| --- | --- |
+| You touch the display | On, and it stays on. |
+| A hand in front of the display, a message | On for a moment, then dark again, as in the factory mode. |
+| Rear camera | On for as long as the camera is open. |
+| Phone call | On until the call ends. A call that was already running when you tapped the button does not wake the display. |
+| Voice message recorded on the phone | Stays dark. The phone reports a recording as a call, and the factory would light the display for it. |
+
+If HMI+ cannot tell a voice message from a call, the display comes on.
 
 ## Start screen
 

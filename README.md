@@ -97,6 +97,7 @@ To start over, choose **System settings → HMI+ → Display & tiles → Clear c
 - **Disable start-stop**, **Remember driving profile** and **Remember lane assist**, where supported by the vehicle.
 - **Show all driving profiles (display only)** to expose additional HMI choices. This does not add unsupported vehicle capabilities.
 - Independent **Welcome sound** and **Goodbye sound** switches with factory or imported WAV files.
+- **Screen-off button** in the notification center: one tap, the sound goes on.
 
 ### HMI+ settings
 
@@ -109,7 +110,7 @@ Scroll to the bottom of **System settings** and select **HMI+**.
 | Display & tiles | Themes, instrument settings, page visibility, Launch timer, Signal Scope and Picture Frame controls. |
 | Navigation & maps | Map sources, cluster-map placement and runtime controls. |
 | Vehicle preferences | Start-stop, driving profile and Lane Assist memory. |
-| Customization | Start screen, Skin resources and Welcome and goodbye sounds. |
+| Customization | Start screen, Skin resources, Welcome and goodbye sounds and the screen-off button. |
 | Updates & information | USB update checks, percentage progress, automatic reboot, diagnostics export, rollback and uninstall. |
 
 ### Supported languages

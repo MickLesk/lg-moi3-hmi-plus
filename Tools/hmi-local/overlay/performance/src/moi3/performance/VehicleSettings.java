@@ -5,9 +5,9 @@ import moi3.i18n.HmiLanguage;
 /** Presentation bridge to the existing preference owners; opening a page sends no requests. */
 final class VehicleSettings {
     static final int STOP_START=600,PROFILE=601,STOP_STATUS=602,PROFILE_STATUS=603,WELCOME=604,GOODBYE=605;
-    static final int ALL_PROFILES=606,ALL_PROFILES_STATUS=607,LANE_ASSIST=608,LANE_STATUS=609;
+    static final int ALL_PROFILES=606,ALL_PROFILES_STATUS=607,LANE_ASSIST=608,LANE_STATUS=609,SCREEN_OFF=640;
     private VehicleSettings(){}
-    static boolean owns(int kind){return kind>=STOP_START&&kind<=LANE_STATUS||LifecycleSoundSettings.owns(kind);}
+    static boolean owns(int kind){return kind>=STOP_START&&kind<=LANE_STATUS||kind==SCREEN_OFF||LifecycleSoundSettings.owns(kind);}
     static boolean information(int kind){return kind==STOP_STATUS||kind==PROFILE_STATUS||kind==ALL_PROFILES_STATUS||kind==LANE_STATUS;}
     static boolean sound(int kind){return kind==WELCOME||kind==GOODBYE||LifecycleSoundSettings.owns(kind);}
     static boolean soundsAvailable(){
@@ -15,15 +15,23 @@ final class VehicleSettings {
         catch(ClassNotFoundException absent){return false;}
     }
     static int[] kinds(){
-        if(soundsAvailable())return new int[]{STOP_START,STOP_STATUS,PROFILE,PROFILE_STATUS,LANE_ASSIST,LANE_STATUS,ALL_PROFILES,ALL_PROFILES_STATUS,WELCOME,LifecycleSoundSettings.WELCOME,GOODBYE,LifecycleSoundSettings.GOODBYE};
-        return new int[]{STOP_START,STOP_STATUS,PROFILE,PROFILE_STATUS,LANE_ASSIST,LANE_STATUS,ALL_PROFILES,ALL_PROFILES_STATUS};
+        int[] rows={STOP_START,STOP_STATUS,PROFILE,PROFILE_STATUS,LANE_ASSIST,LANE_STATUS,ALL_PROFILES,ALL_PROFILES_STATUS};
+        if(ScreenOffDisplay.supported())rows=append(rows,SCREEN_OFF);
+        return soundsAvailable()?append(rows,WELCOME,LifecycleSoundSettings.WELCOME,GOODBYE,LifecycleSoundSettings.GOODBYE):rows;
     }
+    private static int[] append(int[] rows,int... more){
+        int[] all=java.util.Arrays.copyOf(rows,rows.length+more.length);
+        System.arraycopy(more,0,all,rows.length,more.length);
+        return all;
+    }
+    static int page(int kind){return sound(kind)?ClusterSettingsNavigation.SOUNDS:kind==SCREEN_OFF?ClusterSettingsNavigation.CUSTOMIZATION:ClusterSettingsNavigation.VEHICLE;}
     static String label(int kind){
         if(LifecycleSoundSettings.owns(kind))return LifecycleSoundSettings.label(kind);
         if(kind==STOP_START)return TileText.text("vehicle.stopStart");
         if(kind==LANE_ASSIST)return TileText.text("vehicle.rememberLaneAssist");
         if(kind==PROFILE)return TileText.text("vehicle.rememberProfile");
         if(kind==ALL_PROFILES)return TileText.text("vehicle.allProfiles");
+        if(kind==SCREEN_OFF)return TileText.text("settings.screenOff");
         if(kind==WELCOME||kind==GOODBYE){
             String key=kind==WELCOME?"welcome":"goodbye";
             return HmiLanguage.text("lifecycle-sound",key,kind==WELCOME?"Welcome sound":"Goodbye sound");
@@ -78,6 +86,7 @@ final class VehicleSettings {
     static boolean available(int kind){
         if(information(kind))return false;
         if(kind==ALL_PROFILES)return AllDrivingProfiles.available();
+        if(kind==SCREEN_OFF)return ScreenOff.available();
         if(kind==STOP_START){StartStopMemory state=StartStopSettings.state();return state!=null&&state.available();}
         if(kind==LANE_ASSIST){LaneAssistMemory state=LaneAssistSettings.state();return state!=null&&state.available();}
         if(kind==PROFILE){DrivingProfileMemory state=DrivingProfileSettings.state();return state!=null&&state.available();}
@@ -86,6 +95,7 @@ final class VehicleSettings {
     }
     static boolean checked(int kind){
         if(kind==ALL_PROFILES)return AllDrivingProfiles.enabled();
+        if(kind==SCREEN_OFF)return ScreenOff.enabled();
         if(kind==STOP_START){StartStopMemory state=StartStopSettings.state();return state!=null&&state.disabled();}
         if(kind==LANE_ASSIST){LaneAssistMemory state=LaneAssistSettings.state();return state!=null&&state.enabled();}
         if(kind==PROFILE){DrivingProfileMemory state=DrivingProfileSettings.state();return state!=null&&state.enabled();}
@@ -98,6 +108,7 @@ final class VehicleSettings {
         else if(kind==LANE_ASSIST)LaneAssistSettings.state().toggle();
         else if(kind==PROFILE)DrivingProfileSettings.state().toggle();
         else if(kind==ALL_PROFILES)AllDrivingProfiles.toggle();
+        else if(kind==SCREEN_OFF)ScreenOff.toggle();
         else try{Class.forName("moi3.sound.SoundModule").getMethod("setEnabled",boolean.class,boolean.class).invoke(null,kind==WELCOME,!checked(kind));}
         catch(ReflectiveOperationException failure){System.err.println("[HMI+ SOUND] "+failure);}
     }
