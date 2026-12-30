@@ -44,10 +44,11 @@ final class TileSettingsPanel {
         return rows;
     }
     private static boolean toggle(int kind){return kind==VALUES||kind==MINMAX||kind==HIDE_TITLES||ClusterMapSettings.isBoolean(kind)||CarplaySettings.isBoolean(kind)||SeatHeatingSettings.isBoolean(kind)||TilePageVisibility.owns(kind)||VehicleSettings.owns(kind)&&!VehicleSettings.information(kind)&&!LifecycleSoundSettings.owns(kind);}
-    private static boolean navigationPage(int kind){return kind==ClusterMapSettings.AA_SETTINGS||kind==CarplaySettings.PAGE||kind==CarplaySettings.SAFE_AREA;}
+    private static boolean navigationPage(int kind){return kind==ClusterMapSettings.AA_SETTINGS||kind==CarplaySettings.PAGE||kind==CarplaySettings.SAFE_AREA||kind==SeatHeatingSettings.FADE_PAGE;}
     private static boolean settingsEnabled(int kind){
         if(ToolboxSettings.owns(kind))return ToolboxSettings.enabled(kind);
         if(CarplaySettings.owns(kind))return CarplaySettings.enabled(kind);
+        if(SeatHeatingSettings.owns(kind))return SeatHeatingSettings.enabled(kind);
         return ClusterMapSettings.enabled(kind);
     }
     private static int subjectPage(int kind) {
@@ -59,6 +60,7 @@ final class TileSettingsPanel {
         if(page==ClusterSettingsNavigation.AA_PAGE)return label(ClusterMapSettings.AA_SETTINGS);
         if(page==ClusterSettingsNavigation.CARPLAY_PAGE)return label(CarplaySettings.PAGE);
         if(page==ClusterSettingsNavigation.CARPLAY_SAFE_AREA_PAGE)return label(CarplaySettings.SAFE_AREA);
+        if(page==ClusterSettingsNavigation.SEAT_FADE)return label(SeatHeatingSettings.FADE_PAGE);
         return tileSubpage(page)?label(TILE_SUBJECTS[page-FIRST_TILE_SUBPAGE]):HmiPlusSettings.title(page);
     }
     private static boolean readOnly(int kind){return VehicleSettings.information(kind)||HmiPlusSettings.creditInformation(kind)||ToolboxSettings.information(kind)||SeatHeatingSettings.information(kind);}
@@ -214,7 +216,7 @@ final class TileSettingsPanel {
     static void tick(){NavTileMapBinding.tick();for(State state:new ArrayList<State>(STATES.values()))if(state.live){
         if(state.active&&state.page==ClusterSettingsNavigation.EXPERT)state.syncExpert();
         // Keep the native list in place while polling values. Its row-height notifications handle reflow.
-        if(state.page==ClusterSettingsNavigation.TOOLBOX||state.page==ClusterSettingsNavigation.VEHICLE||state.page==ClusterSettingsNavigation.SOUNDS||state.page==ClusterSettingsNavigation.SEAT_HEATING||AssetTransferSettings.ownsPage(state.page))state.syncValues();
+        if(state.page==ClusterSettingsNavigation.TOOLBOX||state.page==ClusterSettingsNavigation.VEHICLE||state.page==ClusterSettingsNavigation.SOUNDS||SeatHeatingSettings.ownsPage(state.page)||AssetTransferSettings.ownsPage(state.page))state.syncValues();
         if(state.active&&state.page==ClusterSettingsNavigation.SEAT_HEATING)SeatHeating.look();
         state.syncUpdateOverlay();
         if(state.revision!=TileThemeSettings.revision()||state.clusterRevision!=ClusterMapSettings.revision()+CarplaySettings.revision()||state.languageRevision!=HmiLanguage.revision()
@@ -421,6 +423,7 @@ final class TileSettingsPanel {
             else if(page==ClusterSettingsNavigation.CARPLAY_SAFE_AREA_PAGE)showPage(ClusterSettingsNavigation.CARPLAY_PAGE);
             else if(page==ClusterSettingsNavigation.AA_PAGE||page==ClusterSettingsNavigation.CARPLAY_PAGE)showPage(ClusterSettingsNavigation.CLUSTER);
             else if(tileSubpage(page))showPage(ClusterSettingsNavigation.TILES);
+            else if(page==ClusterSettingsNavigation.SEAT_FADE)showPage(ClusterSettingsNavigation.SEAT_HEATING);
             else if(HmiPlusSettings.customizationChild(page))showPage(ClusterSettingsNavigation.CUSTOMIZATION);
             else if(page!=ClusterSettingsNavigation.EXPERT)showPage(ClusterSettingsNavigation.HOME);
             else if(expertMenu.back())syncExpert();
@@ -474,7 +477,7 @@ final class TileSettingsPanel {
             }
             if(HmiPlusSettings.creditInformation(kind))return page==ClusterSettingsNavigation.CREDITS;
             if(VehicleSettings.owns(kind))return page==(VehicleSettings.sound(kind)?ClusterSettingsNavigation.SOUNDS:ClusterSettingsNavigation.VEHICLE)&&(!VehicleSettings.information(kind)||VehicleSettings.showInformation(kind));
-            if(SeatHeatingSettings.owns(kind))return page==ClusterSettingsNavigation.SEAT_HEATING;
+            if(SeatHeatingSettings.owns(kind))return page==SeatHeatingSettings.page(kind);
             if(AssetTransferSettings.owns(kind))return page==AssetTransferSettings.page(kind);
             if(ToolboxSettings.owns(kind))return page==ClusterSettingsNavigation.TOOLBOX;
             if(ClusterMapSettings.owns(kind))return page==ClusterSettingsNavigation.AA_PAGE;
@@ -605,7 +608,7 @@ final class TileSettingsPanel {
                 row.value.set_lineBreakMode(TextAreaModel.LINEBREAKMODE_CHARACTER_ON_TRUNCATION);
                 row.value.set_shorten(false);
             }
-            if(option&&(kind==NEEDLE||kind==SeatHeatingSettings.LIMIT)){
+            if(option&&(kind==NEEDLE||kind==SeatHeatingSettings.LIMIT||kind==SeatHeatingSettings.FADE_HIGH||kind==SeatHeatingSettings.FADE_MIDDLE)){
                 // Fit seven colour or eight temperature choices in the native 495 px dropdown, including the gaps.
                 int originalHeight=row.get_height(),height=kind==NEEDLE?68:59;
                 row.set_height(height);
@@ -814,6 +817,10 @@ final class TileSettingsPanel {
             }
             if(kind==CarplaySettings.SAFE_AREA){
                 if(state.live&&state.active&&state.visibleOnPage(kind))state.showPage(ClusterSettingsNavigation.CARPLAY_SAFE_AREA_PAGE);
+                return;
+            }
+            if(kind==SeatHeatingSettings.FADE_PAGE){
+                if(state.live&&state.active&&state.visibleOnPage(kind))state.showPage(ClusterSettingsNavigation.SEAT_FADE);
                 return;
             }
             int subject=subjectPage(kind);

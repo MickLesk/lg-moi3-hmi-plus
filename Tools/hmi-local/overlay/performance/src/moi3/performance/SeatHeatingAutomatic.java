@@ -8,7 +8,8 @@ package moi3.performance;
  * driver's own setting always wins. Anything unclear (no temperature, state not readable, seat locked) = do nothing.
  *
  * The steering wheel is an optional third device with the same rules. With a switch-off time, a device is switched off again
- * only if the automatic switched it on, or it was already on at the start, and its level was not changed since.
+ * only if the automatic switched it on, or it was already on at the start, and its level was not changed since. With the gradual reduction the seats step
+ * down from level 3 to 2 and 1 during that time; a level chosen by hand ends this as well.
  */
 final class SeatHeatingAutomatic {
     /** What happened in this start: a translation key with its value, or one such pair per front seat. */
@@ -64,7 +65,9 @@ final class SeatHeatingAutomatic {
     /** One device this automatic switched on and that has to be switched off again. */
     private static final class Timed {
         final String id;
-        final int level;
+        int level;
+        /** lower level already requested but not read back yet, 0 = none */
+        int next, steps;
         /** heating time of earlier parts of this drive; from = start of the current part, -1 while the ignition is off */
         long used, from;
         int tries;
@@ -221,7 +224,7 @@ final class SeatHeatingAutomatic {
                 forget();
             }
             result = new Outcome("seat.result.checking", null);
-            host.log("ignition on: limit " + c.limit + " °C, level " + c.level + (c.passenger ? ", both seats" : ", driver")
+            host.log("ignition on: limit " + c.limit + " °C, level " + (c.fading() ? "stepping down from " + c.stage(0) : c.level) + (c.passenger ? ", both seats" : ", driver")
                     + (settled[WHEEL] ? "" : ", steering wheel level " + c.steeringLevel));
         }
         if (phase == DONE) {
@@ -273,6 +276,14 @@ final class SeatHeatingAutomatic {
             if (s == null || !s.known) {
                 continue;
             }
+            if (s.on && t.next > 0 && s.level == t.next) {
+                t.level = t.next;
+                t.next = t.steps = 0;
+                did[i] = new Outcome("seat.result.on", t.level);
+                if (phase == DONE) {
+                    result = devices();
+                }
+            }
             if (!s.on || s.level != t.level) {
                 timed[i] = null;
                 if (t.tries > 0 && !s.on) {
@@ -282,7 +293,16 @@ final class SeatHeatingAutomatic {
                 }
                 continue;
             }
-            if (t.used + mono - t.from < minutes * 60000L) {
+            long ran = t.used + mono - t.from, total = minutes * 60000L;
+            if (ran < total) {
+                int want = Math.max(Math.max(1, s.min), c.stage(ran));
+                // only ever down, so switching the option on during a drive never heats more
+                if (i != WHEEL && c.fade && want < t.level && t.steps < TRIES) {
+                    t.steps++;
+                    t.next = want;
+                    int code = rsi.heat(t.id, want); // read back in the next round
+                    host.log(NAMES[i] + " -> level " + want + " after " + ran / 60000 + " min (http " + code + ")");
+                }
                 continue;
             }
             if (t.tries++ >= TRIES) {
@@ -319,12 +339,15 @@ final class SeatHeatingAutomatic {
     /** Still on from before a short stop at the level this automatic had chosen: go on with the remaining time. */
     private boolean resumed(int i, SeatHeatingService.Seat now, long mono) {
         Timed t = timed[i];
+        if (t != null && t.next > 0 && now.level == t.next) {
+            t.level = t.next; // the step down was taken just before the stop
+        }
         if (t == null || t.from >= 0 || now.level != t.level) {
             timed[i] = null;
             return false;
         }
         t.from = mono;
-        t.tries = 0;
+        t.tries = t.next = t.steps = 0;
         host.log(NAMES[i] + " switched on again by the vehicle after a short stop, " + t.used / 1000 + " s already used");
         settle(i, new Outcome("seat.result.on", now.level));
         return true;
@@ -460,7 +483,7 @@ final class SeatHeatingAutomatic {
                 }
                 continue;
             }
-            heat(i, s[i], c.level, t);
+            heat(i, s[i], c.fading() ? c.stage(0) : c.level, t);
         }
         if (!settled[WHEEL]) {
             heatWheel(w, c.steeringLevel, t, late);
