@@ -96,7 +96,7 @@ To start over, choose **System settings → HMI+ → Display & tiles → Clear c
 - **Custom ambient RGB colour** in the factory Individual palette, with separate ambient/contour editing and matching vehicle previews.
 - **Disable start-stop**, **Remember driving profile** and **Remember lane assist**, where supported by the vehicle.
 - **Show all driving profiles (display only)** to expose additional HMI choices. This does not add unsupported vehicle capabilities.
-- [Seat heating](FEATURES.MD#seat-heating): switch with one tap, hold for the seat window and optional automatic seat heating in cold weather.
+- [Seat & wheel heating](FEATURES.MD#seat--wheel-heating): switch with one tap, hold for the seat window and optional automatic seat and steering wheel heating in cold weather, with a switch-off timer.
 - Independent **Welcome sound** and **Goodbye sound** switches with factory or imported WAV files.
 
 ### HMI+ settings
@@ -111,7 +111,7 @@ Scroll to the bottom of **System settings** and select **HMI+**.
 | Navigation & maps | Map sources, cluster-map placement and runtime controls. |
 | Vehicle preferences | Start-stop, driving profile and Lane Assist memory. |
 | Customization | Start screen, Skin resources and Welcome and goodbye sounds. |
-| Seat heating | Tap, hold and automatic seat heating. |
+| Seat & wheel heating | Tap, hold, automatic seat and steering wheel heating. |
 | Updates & information | USB update checks, percentage progress, automatic reboot, diagnostics export, rollback and uninstall. |
 
 ### Supported languages

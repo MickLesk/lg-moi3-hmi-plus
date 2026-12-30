@@ -474,7 +474,7 @@ final class TileSettingsPanel {
             }
             if(HmiPlusSettings.creditInformation(kind))return page==ClusterSettingsNavigation.CREDITS;
             if(VehicleSettings.owns(kind))return page==(VehicleSettings.sound(kind)?ClusterSettingsNavigation.SOUNDS:ClusterSettingsNavigation.VEHICLE)&&(!VehicleSettings.information(kind)||VehicleSettings.showInformation(kind));
-            if(SeatHeatingSettings.owns(kind))return page==ClusterSettingsNavigation.SEAT_HEATING;
+            if(SeatHeatingSettings.owns(kind))return page==ClusterSettingsNavigation.SEAT_HEATING&&SeatHeatingSettings.visible(kind);
             if(AssetTransferSettings.owns(kind))return page==AssetTransferSettings.page(kind);
             if(ToolboxSettings.owns(kind))return page==ClusterSettingsNavigation.TOOLBOX;
             if(ClusterMapSettings.owns(kind))return page==ClusterSettingsNavigation.AA_PAGE;
@@ -605,8 +605,8 @@ final class TileSettingsPanel {
                 row.value.set_lineBreakMode(TextAreaModel.LINEBREAKMODE_CHARACTER_ON_TRUNCATION);
                 row.value.set_shorten(false);
             }
-            if(option&&(kind==NEEDLE||kind==SeatHeatingSettings.LIMIT)){
-                // Fit seven colour or eight temperature choices in the native 495 px dropdown, including the gaps.
+            if(option&&(kind==NEEDLE||SeatHeatingSettings.longChoice(kind))){
+                // Fit seven colour or eight temperature or time choices in the native 495 px dropdown, including the gaps.
                 int originalHeight=row.get_height(),height=kind==NEEDLE?68:59;
                 row.set_height(height);
                 row.button.set_height(height);

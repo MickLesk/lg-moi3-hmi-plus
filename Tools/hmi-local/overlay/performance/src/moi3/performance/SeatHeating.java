@@ -28,6 +28,8 @@ final class SeatHeating {
     static SeatHeatingAutomatic automatic(){return automatic;}
     /** Only true after the car itself has described its front seats without any heating level. */
     static boolean unsupported(){SeatHeatingService current=service;return current!=null&&current.unsupported;}
+    /** Only true after the climate unit has answered without any steering wheel heating. */
+    static boolean noWheel(){SeatHeatingService current=service;return current!=null&&current.noWheel;}
 
     static void tick(){
         if(failed)return;
@@ -100,15 +102,20 @@ final class SeatHeating {
         Host(Path drive){this.drive=drive;}
         public int ignition(){return ignition;}
         public void log(String text){System.err.println("[SEAT HEATING] "+text);}
-        public void mark(long wall){
-            if(wall!=0){SeatHeatingPreferences.write(drive,wall+"\n");return;}
+        public void mark(long wall,String timers){
+            if(wall!=0){SeatHeatingPreferences.write(drive,wall+"\n"+timers+"\n");return;}
             try{Files.deleteIfExists(drive);}catch(IOException problem){log("Drive marker not removed: "+problem);}
         }
         public long mark(){
+            try{return Long.parseLong(line(0));}catch(NumberFormatException problem){return 0;}
+        }
+        public String timers(){return line(1);}
+        private String line(int index){
             try{
-                if(!Files.isRegularFile(drive,LinkOption.NOFOLLOW_LINKS)||Files.size(drive)>64)return 0;
-                return Long.parseLong(new String(Files.readAllBytes(drive),StandardCharsets.US_ASCII).trim());
-            }catch(IOException|NumberFormatException problem){return 0;}
+                if(!Files.isRegularFile(drive,LinkOption.NOFOLLOW_LINKS)||Files.size(drive)>256)return "";
+                String[] lines=new String(Files.readAllBytes(drive),StandardCharsets.US_ASCII).split("\n");
+                return index<lines.length?lines[index].trim():"";
+            }catch(IOException problem){return "";}
         }
     }
 }

@@ -15,6 +15,9 @@ import java.util.Map;
  *   vehicleinformation/vehicleData.keyState                 ignition
  *   vehicleinformation/environments.outsideTemperature      outside temperature
  *   hvac/rows, zones, seats.seatHeatingLevel                seat heating level per front seat
+ *   seating/seats.seatbeltBuckleState                       belt buckle of the front passenger
+ *   hvac/generalSettings.steeringWheelHeatingIntensity      steering wheel heating with levels
+ *   hvac/generalSettings.steeringWheelHeaterCustomerActivation  steering wheel heating that is only on or off
  * Blocking calls: only from the worker thread.
  */
 final class SeatHeatingService {
@@ -25,7 +28,7 @@ final class SeatHeatingService {
         int call(String method, String path, String body, StringBuilder out);
     }
 
-    /** One front seat as the car reports it. */
+    /** One heater (front seat or steering wheel) as the car reports it. */
     static final class Seat {
         String id;
         /** Heating is on. Only meaningful if known. */
@@ -35,6 +38,10 @@ final class SeatHeatingService {
         /** The car refuses changes at the moment (e.g. ignition off); reason in restriction. */
         String restriction;
         int level, min, max;
+        /** Steering wheel only: a plain on/off control without levels. */
+        boolean plain;
+        /** Steering wheel only: value of level 3 and distance between two levels. */
+        double top = 3, step = 1;
 
         public String toString() {
             return (known ? on ? "level " + level : "off" : "unknown") + (restriction == null ? "" : " restricted " + restriction)
@@ -49,6 +56,8 @@ final class SeatHeatingService {
     boolean factoryAuto;
     /** both front seats were described by the car and neither has a heating level: nothing to offer in the settings */
     volatile boolean unsupported;
+    /** the climate unit answered and has no steering wheel heating: its rows are not offered */
+    volatile boolean noWheel;
 
     SeatHeatingService(Http http) {
         this.http = http;
@@ -137,6 +146,104 @@ final class SeatHeatingService {
         return r;
     }
 
+    /**
+     * Belt buckle of the right front seat, the one seats() returns second: 1 locked, 0 unlocked, -1 not readable.
+     * The row comes as memberOfRow (service definition 0.3.0 of the MIB3) or in the name (ICAS3 units). A car without this
+     * service or with other values stays at -1.
+     */
+    int passengerBelt() {
+        for (Object o : list(get("/seating/seats/?$expand=1"))) {
+            Map<?, ?> seat = first(o);
+            if (seat == null || !"right".equals(seat.get("location"))
+                    || !"row1".equals(seat.get("memberOfRow")) && !String.valueOf(seat.get("name")).startsWith("row1")) {
+                continue;
+            }
+            Map<?, ?> buckle = resolve(seat.get("seatbeltBuckleState"), "/seating/switchIndications/");
+            Object value = buckle == null || restriction(buckle) != null ? null : buckle.get("switchValue");
+            if ("locked".equals(value) || "unlocked".equals(value)) {
+                return "locked".equals(value) ? 1 : 0;
+            }
+            problem = "seatbeltBuckleState " + buckle;
+            return -1;
+        }
+        if (problem.isEmpty()) {
+            problem = "no right front seat in seating";
+        }
+        return -1;
+    }
+
+    /** Steering wheel heating, null if the car does not offer it or does not answer. */
+    Seat wheel() {
+        Map<?, ?> g = first(get("/hvac/generalSettings/?$expand=1"));
+        if (g == null) {
+            return null;
+        }
+        Object levels = g.get("steeringWheelHeatingIntensity"), activation = g.get("steeringWheelHeaterCustomerActivation");
+        noWheel = levels == null && activation == null;
+        if (noWheel) {
+            problem = "no steering wheel heating";
+            return null;
+        }
+        Map<?, ?> v = levels == null ? null : resolve(levels, "/hvac/valueControls/");
+        // Without specialState the intensity is only a preset; the on/off control then does the switching.
+        if (activation != null && (v == null || v.get("specialState") == null)) {
+            return plain(resolve(activation, "/hvac/switchControls/"));
+        }
+        return wheel(v);
+    }
+
+    /** Factory rule (SteeringWheelHeaterConverter): the three levels are the three highest values of the range. */
+    private static Seat wheel(Map<?, ?> v) {
+        Seat s = seat(v);
+        if (s == null) {
+            return null;
+        }
+        double max = num(v.get("maxValue")), step = num(v.get("resolution"));
+        s.top = Double.isNaN(max) ? 3 : max;
+        s.step = step > 0 ? step : 1;
+        s.min = 1;
+        s.max = 3;
+        if (s.known && "on".equals(v.get("specialState"))) {
+            s.on = true;
+            s.level = (int) Math.round(3 - (s.top - num(v.get("currentValue"))) / s.step);
+        }
+        return s;
+    }
+
+    private static Seat plain(Map<?, ?> v) {
+        if (v == null || id(v) == null) {
+            return null;
+        }
+        Seat s = new Seat();
+        s.id = id(v);
+        s.plain = true;
+        s.restriction = restriction(v);
+        s.min = s.max = 1;
+        s.on = "on".equals(v.get("switchValue"));
+        s.known = s.on || "off".equals(v.get("switchValue"));
+        s.level = s.on ? 1 : 0;
+        return s;
+    }
+
+    /** Fresh state of the steering wheel, read with the same control as before. */
+    Seat wheel(Seat old) {
+        return old.plain ? plain(first(get("/hvac/switchControls/" + old.id))) : wheel(first(get("/hvac/valueControls/" + old.id)));
+    }
+
+    int heatWheel(Seat s, int level) {
+        if (s.plain) {
+            return post("/hvac/switchControls/" + s.id, "{\"switchValue\":\"on\"}");
+        }
+        double v = s.top - (3 - level) * s.step;
+        return post("/hvac/valueControls/" + s.id, "{\"currentValue\":" + (v == Math.rint(v) ? String.valueOf((long) v) : String.valueOf(v)) + ",\"specialState\":\"on\"}");
+    }
+
+    /** Switch off like the factory: only the state changes, the car keeps the level. */
+    int off(Seat s) {
+        return s.plain ? post("/hvac/switchControls/" + s.id, "{\"switchValue\":\"off\"}")
+                : post("/hvac/valueControls/" + s.id, "{\"specialState\":\"off\"}");
+    }
+
     /** Fresh state of one seat, null if it does not answer. */
     Seat seat(String id) {
         return seat(first(get("/hvac/valueControls/" + id)));
@@ -170,8 +277,12 @@ final class SeatHeatingService {
 
     /** Switch on exactly like the factory button: level and specialState "on" in one request. */
     int heat(String id, int level) {
+        return post("/hvac/valueControls/" + id, "{\"currentValue\":" + level + ",\"specialState\":\"on\"}");
+    }
+
+    private int post(String path, String body) {
         StringBuilder out = new StringBuilder();
-        int code = http.call("POST", "/hvac/valueControls/" + id, "{\"currentValue\":" + level + ",\"specialState\":\"on\"}", out);
+        int code = http.call("POST", path, body, out);
         if (code < 200 || code >= 300) {
             problem = "POST http " + code + " " + cut(out.toString(), 160);
         }
@@ -211,7 +322,7 @@ final class SeatHeatingService {
     /** Expanded object as it is, a bare link is fetched. */
     private Map<?, ?> resolve(Object o, String res) {
         Map<?, ?> m = first(o);
-        if (m == null || m.containsKey("currentValue") || m.containsKey("specialState") || m.containsKey("restrictionReason")) {
+        if (m == null || m.containsKey("currentValue") || m.containsKey("specialState") || m.containsKey("switchValue") || m.containsKey("restrictionReason")) {
             return m;
         }
         String id = id(m);

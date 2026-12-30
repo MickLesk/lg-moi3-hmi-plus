@@ -37,7 +37,7 @@ public final class HmiPlusSettings {
             case UPDATES:return text("settings.updates");
             case CUSTOMIZATION:return text("settings.customization");
             case SOUNDS:return text("settings.lifecycleSounds");
-            case SEAT_HEATING:return text("settings.seatHeating");
+            case SEAT_HEATING:return text(SeatHeating.noWheel()?"settings.seatHeating":"settings.seatWheelHeating");
             case STARTSCREEN:return text("startscreen.title");
             case RESOURCES:return text("resources.title");
             case CREDITS:return text("settings.credits");

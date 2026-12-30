@@ -13,7 +13,7 @@ HMI+ adds custom Home tiles, navigation options and vehicle preferences to **LG 
 - [Disable start-stop](#disable-start-stop)
 - [Remember driving profile](#remember-driving-profile)
 - [Remember Lane Assist](#remember-lane-assist)
-- [Seat heating](#seat-heating)
+- [Seat & wheel heating](#seat--wheel-heating)
 - [Welcome and goodbye sounds](#welcome-and-goodbye-sounds)
 - [Start screen](#start-screen)
 - [Skin resources](#skin-resources)
@@ -38,7 +38,7 @@ Choose **Customization** for **Start screen**, **Skin resources** and, when inst
 | Navigation & maps | Cluster map source and Navigation tile source together at the top, followed by cluster-map controls. |
 | Vehicle preferences | Disable start-stop, Remember driving profile, Remember lane assist, Show all driving profiles (display only). |
 | Customization | Start screen, Skin resources and Welcome and goodbye sounds. |
-| Seat heating | Tap and hold on the climate bar button, automatic seat heating in cold weather. |
+| Seat & wheel heating | Tap and hold on the climate bar button, automatic seat and steering wheel heating in cold weather. |
 | Updates & information | Installation status, USB updates, diagnostics, rollback, uninstall and restart. |
 
 ### Updates and recovery
@@ -464,9 +464,9 @@ This remembers the **main profile**, not the individual component settings or El
 
 ![Vehicle preferences with the display-only driving-profile setting](images/vehicle-preferences.png)
 
-## Seat heating
+## Seat & wheel heating
 
-Open **System settings → HMI+ → Seat heating**. Every option is off by default, which keeps the factory behaviour.
+Open **System settings → HMI+ → Seat & wheel heating**. In a vehicle without steering wheel heating the entry is called **Seat heating**. Every option is off by default, which keeps the factory behaviour.
 
 | Setting | Effect |
 | --- | --- |
@@ -474,11 +474,14 @@ Open **System settings → HMI+ → Seat heating**. Every option is off by defau
 | Hold opens the seat window | Holding the button opens the factory seat window. **Hold time** selects 0.4, 0.6, 0.8 or 1 second. |
 | Automatic seat heating after starting | Switches the seat heating on once after the ignition is switched on, when the outside temperature is at or below **Switch on at or below**. |
 | Automatic level | Level 1, 2 or 3 for the automatic function. |
-| Include passenger seat | Also heats the front passenger seat. The driver seat is always included. |
+| Passenger seat | **Never**, **Always** or **When belted**. **When belted** waits up to five minutes after starting for the belt. The page shows the belt state; if the vehicle does not report it, the seat stays off. The driver seat is always included. |
+| Switch seat heating off after | **Never** or 5 to 60 minutes. Only affects a seat that the automatic function switched on. |
+| Heat the steering wheel too | Switches the steering wheel heating on together with the driver seat, with its own **Steering wheel level**. |
+| Switch steering wheel off after | **Never** or 5 to 60 minutes, independent of the seats. |
 
 With only **Hold** enabled, a tap still opens the seat window as before. With only **Tap** enabled, use the climate menu to open the seat window.
 
-The automatic function changes a seat only when its heating is off. It acts at most once per drive, so a seat you switch off stays off. When the vehicle does not report a valid outside temperature or seat state, nothing is switched. The page shows the outside temperature, both front seats and the result of the last start.
+The automatic function changes a seat only when its heating is off. It acts at most once per drive, so a seat you switch off stays off. If you change the level or switch a heater off and on yourself, its timer ends and your choice stays. When the vehicle does not report a valid outside temperature or seat state, nothing is switched. The page shows the outside temperature, both front seats, the steering wheel and the result of the last start. The steering wheel rows are hidden when the vehicle has no steering wheel heating.
 
 The menu is hidden when the vehicle reports front seats without seat heating.
 
