@@ -475,10 +475,13 @@ Open **System settings → HMI+ → Seat heating**. Every option is off by defau
 | Automatic seat heating after starting | Switches the seat heating on once after the ignition is switched on, when the outside temperature is at or below **Switch on at or below**. |
 | Automatic level | Level 1, 2 or 3 for the automatic function. |
 | Include passenger seat | Also heats the front passenger seat. The driver seat is always included. |
+| Switch seats off after | Switches the seats off again 5 to 30 minutes after the automatic function switched them on. **Never** is the default. |
+| Include steering wheel | Also heats the steering wheel, at its own **Steering wheel level**. Not selectable when the vehicle has no heated steering wheel. |
+| Switch steering wheel off after | As for the seats, with its own time. |
 
 With only **Hold** enabled, a tap still opens the seat window as before. With only **Tap** enabled, use the climate menu to open the seat window.
 
-The automatic function changes a seat only when its heating is off. It acts at most once per drive, so a seat you switch off stays off. When the vehicle does not report a valid outside temperature or seat state, nothing is switched. The page shows the outside temperature, both front seats and the result of the last start.
+The automatic function changes a seat only when its heating is off. It acts at most once per drive, so a seat you switch off stays off. When the vehicle does not report a valid outside temperature or seat state, nothing is switched. The switch-off time applies only to what the automatic function switched on itself; after any manual change it no longer acts. When the vehicle switches the heating on again by itself after a stop of up to 30 minutes, only the remaining time is used. The page shows the outside temperature, both front seats and the result of the last start.
 
 The menu is hidden when the vehicle reports front seats without seat heating.
 

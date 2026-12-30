@@ -18,6 +18,7 @@ final class SeatHeating {
     private static volatile int ignition=-1;
     private static volatile SeatHeatingAutomatic automatic;
     private static volatile SeatHeatingService service;
+    private static volatile SeatHeatingWheel wheel;
     private static boolean save,wake,look;
     private static long lastLook;
     private static boolean started,failed;
@@ -28,6 +29,9 @@ final class SeatHeating {
     static SeatHeatingAutomatic automatic(){return automatic;}
     /** Only true after the car itself has described its front seats without any heating level. */
     static boolean unsupported(){SeatHeatingService current=service;return current!=null&&current.unsupported;}
+
+    /** Only true after the car itself has listed its climate functions without a heated steering wheel. */
+    static boolean steeringMissing(){SeatHeatingWheel current=wheel;return current!=null&&current.missing();}
 
     static void tick(){
         if(failed)return;
@@ -40,6 +44,7 @@ final class SeatHeating {
                 worker.setDaemon(true);worker.setPriority(Thread.MIN_PRIORITY);worker.start();
             }
             SeatHeatingButtons.tick();
+            SeatHeatingWheel.tick();
         }catch(RuntimeException|LinkageError failure){
             failed=true;System.err.println("[SEAT HEATING] Disabled: "+failure);
         }
@@ -63,7 +68,7 @@ final class SeatHeating {
             Path file=SeatHeatingPreferences.file();
             preferences=SeatHeatingPreferences.load(file);loaded=true;
             service=new SeatHeatingService(new SeatHeatingService.Net());
-            SeatHeatingAutomatic current=automatic=new SeatHeatingAutomatic(service,new Host(file.resolveSibling("seat-heating.drive")));
+            SeatHeatingAutomatic current=automatic=new SeatHeatingAutomatic(service,new Host(file.resolveSibling("seat-heating.drive")),wheel=new SeatHeatingWheel());
             long next=millis()+START_DELAY,first=next;
             boolean seen=false;
             for(;;){
