@@ -95,6 +95,7 @@ To start over, choose **System settings → HMI+ → Display & tiles → Clear c
 
 - **Custom ambient RGB colour** in the factory Individual palette, with separate ambient/contour editing and matching vehicle previews.
 - **Disable start-stop**, **Remember driving profile** and **Remember lane assist**, where supported by the vehicle.
+- [Full-screen rear camera](FEATURES.MD#full-screen-rear-camera) with the car graphic on top of the picture.
 - **Show all driving profiles (display only)** to expose additional HMI choices. This does not add unsupported vehicle capabilities.
 - Independent **Welcome sound** and **Goodbye sound** switches with factory or imported WAV files.
 
@@ -108,7 +109,7 @@ Scroll to the bottom of **System settings** and select **HMI+**.
 | --- | --- |
 | Display & tiles | Themes, instrument settings, page visibility, Launch timer, Signal Scope and Picture Frame controls. |
 | Navigation & maps | Map sources, cluster-map placement and runtime controls. |
-| Vehicle preferences | Start-stop, driving profile and Lane Assist memory. |
+| Vehicle preferences | Start-stop, driving profile and Lane Assist memory, full-screen rear camera. |
 | Customization | Start screen, Skin resources and Welcome and goodbye sounds. |
 | Updates & information | USB update checks, percentage progress, automatic reboot, diagnostics export, rollback and uninstall. |
 

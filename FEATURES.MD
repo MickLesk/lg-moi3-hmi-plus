@@ -12,6 +12,7 @@ HMI+ adds custom Home tiles, navigation options and vehicle preferences to **LG 
 - [Ambient lighting](#ambient-lighting)
 - [Disable start-stop](#disable-start-stop)
 - [Remember driving profile](#remember-driving-profile)
+- [Full-screen rear camera](#full-screen-rear-camera)
 - [Remember Lane Assist](#remember-lane-assist)
 - [Welcome and goodbye sounds](#welcome-and-goodbye-sounds)
 - [Start screen](#start-screen)
@@ -35,7 +36,7 @@ Choose **Customization** for **Start screen**, **Skin resources** and, when inst
 | --- | --- |
 | Display & tiles | Themes, dial styling, power units, page visibility, Shift light, Launch timer, Signal Scope, Picture Frame and tile reset. |
 | Navigation & maps | Cluster map source and Navigation tile source together at the top, followed by cluster-map controls. |
-| Vehicle preferences | Disable start-stop, Remember driving profile, Remember lane assist, Show all driving profiles (display only). |
+| Vehicle preferences | Disable start-stop, Remember driving profile, Remember lane assist, Show all driving profiles (display only), Full-screen rear camera. |
 | Customization | Start screen, Skin resources and Welcome and goodbye sounds. |
 | Updates & information | Installation status, USB updates, diagnostics, rollback, uninstall and restart. |
 
@@ -435,6 +436,14 @@ Open **System settings → HMI+ → Vehicle preferences → Disable start-stop**
 Switch it **Off** to allow automatic start-stop again.
 
 ![Disable start-stop switched off](images/start-stop-off.png)
+
+## Full-screen rear camera
+
+Open **System settings → HMI+ → Vehicle preferences → Full-screen rear camera**. The switch is **Off** by default and takes effect the next time the camera opens.
+
+With the switch **On**, the rear camera fills the screen when reverse is engaged, without a swipe. The car graphic with the parking sensors stays on top of the picture without its dark panel. Slide it aside to see the whole picture. With the switch **Off**, the factory split view and its swipe work as before.
+
+The switch is hidden when the vehicle reports that it has no camera or no parking sensor graphic. HMI+ asks the camera control unit for full screen once each time the camera opens, using the same request as the factory swipe.
 
 ## Remember Lane Assist
 

@@ -61,6 +61,14 @@ javac --release 8 -encoding UTF-8 -proc:none \
 
 The output in `$WORK/classes` contains compiled classes only. Keep the module resources, translations and app manifests with their owning JARs when packaging. See the [extension guide](docs/EXTENDING.md) to create a tile, bind an RSI value or package an independent Java module.
 
+## Build the rear camera module
+
+`rear-camera.jar` patches four supplier parking classes at build time, so it has its own script. It needs `asm` and `asm-tree` 9.x and stops when the main JAR does not contain the expected code.
+
+```sh
+python3 Tools/hmi-rear-camera/build.py --main "$MAIN" --asm asm-9.8.jar:asm-tree-9.8.jar --out "$WORK/rear-camera.jar"
+```
+
 ## Check translations
 
 Run this from the checkout root after changing labels to check translation keys and numbered placeholders against English.
