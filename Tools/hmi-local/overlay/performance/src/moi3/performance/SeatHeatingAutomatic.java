@@ -8,7 +8,7 @@ package moi3.performance;
  * driver's own setting always wins. Anything unclear (no temperature, state not readable, seat locked) = do nothing.
  *
  * The steering wheel is an optional third device with the same rules. With a switch-off time, a device is switched off again
- * only if the automatic switched it on and its level was not changed since.
+ * only if the automatic switched it on, or it was already on at the start, and its level was not changed since.
  */
 final class SeatHeatingAutomatic {
     /** What happened in this start: a translation key with its value, or one such pair per front seat. */
@@ -104,7 +104,7 @@ final class SeatHeatingAutomatic {
     private final Timed[] timed = new Timed[3];
     private long stoppedAt;
     private int wheelTries;
-    private boolean wheelSeen;
+    private boolean wheelSeen, wheelWasOff;
     private String lastProblem = "", lastLook = "";
 
     /** shown in the menu */
@@ -216,6 +216,7 @@ final class SeatHeatingAutomatic {
             settled[WHEEL] = wheel == null || !c.steering;
             did[WHEEL] = null;
             wheelTries = 0;
+            wheelWasOff = false;
             if (wall < stoppedAt || wall - stoppedAt > SHORT_STOP) {
                 forget();
             }
@@ -329,6 +330,18 @@ final class SeatHeatingAutomatic {
         return true;
     }
 
+    /**
+     * Already on. At the start itself that is what the car restored: the level stays, but the switch-off time counts from now.
+     * Switched on after this automatic had seen it off: the driver's hand, left alone.
+     */
+    private void kept(SeatHeatingPreferences c, int i, SeatHeatingService.Seat now, boolean fromStart) {
+        settle(i, new Outcome("seat.result.kept", now.level));
+        if (fromStart && minutes(c, i) > 0) {
+            timed[i] = new Timed(now.id, now.level, lastMono);
+            host.log(NAMES[i] + " already on at the start, level " + now.level + ", off after " + minutes(c, i) + " min");
+        }
+    }
+
     private void switchedOn(int i, String id, int level) {
         timed[i] = new Timed(id, level, lastMono);
         settle(i, new Outcome("seat.result.on", level));
@@ -394,7 +407,7 @@ final class SeatHeatingAutomatic {
             }
             if (s[i].on) {
                 if (!resumed(i, s[i], mono)) {
-                    settle(i, new Outcome("seat.result.kept", s[i].level));
+                    kept(c, i, s[i], base[i] == null);
                 }
             } else if (base[i] == null) {
                 base[i] = s[i];
@@ -405,7 +418,9 @@ final class SeatHeatingAutomatic {
             if (w.on && wheelTries > 0 && w.level == c.steeringLevel) {
                 switchedOn(WHEEL, null, w.level); // our command, taken late
             } else if (w.on && !resumed(WHEEL, w, mono)) {
-                settle(WHEEL, new Outcome("seat.result.kept", w.level));
+                kept(c, WHEEL, w, !wheelWasOff);
+            } else if (!w.on) {
+                wheelWasOff = true;
             }
         }
         if (settled()) {

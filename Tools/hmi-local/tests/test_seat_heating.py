@@ -88,7 +88,14 @@ public final class SeatHeatingProof {
         k.run(5 * MIN); is("22 min: seat off once", k.posts.size() + k.posts.get(1) + k.e.result, "2" + OFF + "driver seat.result.off 20, wheel seat.result.off 15");
         k.run(60 * MIN); is("then nothing more", w.sent + "" + k.posts.size(), "[3, 0]2");
         w = new Wheel(); k = car(w, c); k.temp = 9.0; k.run(60 * MIN); is("too warm: neither", w.sent + "" + k.posts, "[][]");
-        w = new Wheel(); w.level = 1; k = car(w, c); k.run(60 * MIN); is("wheel already on: untouched", w.sent, "[]");
+        w = new Wheel(); w.level = 1; k = car(w, c); k.run(14 * MIN); is("wheel already on: level kept", w.sent + "" + w.level, "[]1");
+        k.run(2 * MIN); is("wheel already on: off after its time", w.sent, "[0]"); k.run(60 * MIN); is("wheel already on: off once", w.sent, "[0]");
+        w = new Wheel(); w.level = 3; k = car(w, c); k.temp = 9.0; k.sp[0] = "on"; k.lv[0] = 3; k.run(16 * MIN); is("already on, too warm: wheel off, seat on", w.sent + k.sp[0], "[0]on");
+        k.run(6 * MIN); is("already on, too warm: seat off as well", w.level + k.sp[0] + k.posts.size() + k.e.result, "0off1driver seat.result.off 20, wheel seat.result.off 15");
+        w = new Wheel(); w.level = 3; k = car(w, c.withSeatOff(0).withSteeringOff(0)); k.sp[0] = "on"; k.run(60 * MIN); is("already on, no time chosen: untouched", w.sent + "" + k.posts, "[][]");
+        w = new Wheel(); w.level = 3; k = car(w, c); k.run(5 * MIN); w.level = 2; k.run(60 * MIN); is("already on, changed by hand: stays on", w.sent, "[]");
+        w = new Wheel(); k = car(w, c); k.temp = null; k.run(20000); w.level = 3; k.run(60 * MIN); is("on by hand after the start: untouched", w.sent, "[]");
+        w = new Wheel(); w.level = 3; k = car(w, c.withSteering(false)); k.run(60 * MIN); is("wheel not included: untouched", w.sent, "[]");
         w = new Wheel(); k = car(w, c); k.run(5 * MIN); w.level = 1; k.lv[0] = 3; k.run(60 * MIN); is("levels changed by hand: stay on", w.sent + "" + k.posts.size(), "[3]1");
         w = new Wheel(); k = car(w, c); k.run(5 * MIN); w.level = 0; k.sp[0] = "off"; k.run(MIN); w.level = 3; k.sp[0] = "on"; k.run(60 * MIN); is("off and on again by hand: stay on", w.sent + "" + k.posts.size(), "[3]1");
         w = new Wheel(); w.missing = true; k = car(w, c); k.run(MIN); is("no heated wheel: seat only", k.posts + "" + k.e.result, L2 + "driver seat.result.on 2, wheel seat.result.locked");
@@ -104,7 +111,7 @@ public final class SeatHeatingProof {
         k = car(null, cfg(true, 5, 2, false).withSeatOff(20)); k.run(10 * MIN); k.drive(false); k.sp[0] = "off"; k.run(10 * MIN); k.drive(true); k.run(10000 - 6000); k.sp[0] = "on"; k.run(9 * MIN);
         is("restored a few seconds late: one start, still on", k.posts.size(), 1); k.run(3 * MIN); is("restored late: off after the rest", k.posts.size() + k.posts.get(1), "2" + OFF);
         w = new Wheel(); k = car(w, c); k.run(10 * MIN); k.drive(false); k.run(45 * MIN); k.drive(true); k.run(60 * MIN);
-        is("long stop, on again by the car: untouched", w.sent + "" + k.posts.size(), "[3]1");
+        is("long stop, on again by the car: full time again, then off", w.sent + "" + k.posts.size() + k.posts.get(1), "[3, 0]2" + OFF);
         w = new Wheel(); k = car(w, c); k.run(5 * MIN); k.c = cfg(false, 5, 2, false); k.run(MIN); k.c = c; k.run(60 * MIN); is("automatic switched off in the menu: stays on", w.sent + "" + k.posts.size(), "[3]1");
     }
 
